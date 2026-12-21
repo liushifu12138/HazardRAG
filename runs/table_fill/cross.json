@@ -1,0 +1,42 @@
+{
+  "base_pool": {
+    "False": {
+      "max": 30,
+      "mean": 20.29
+    },
+    "True": {
+      "max": 32,
+      "mean": 21.96
+    }
+  },
+  "fused_pool": {
+    "False": {
+      "max": 29,
+      "mean": 17.02
+    },
+    "True": {
+      "max": 30,
+      "mean": 18.19
+    }
+  },
+  "fused_bge_plain": {
+    "1": 29,
+    "3": 69,
+    "5": 100
+  },
+  "fused_bge_history": {
+    "1": 36,
+    "3": 87,
+    "5": 118
+  },
+  "base_qwen_plain": {
+    "1": 58,
+    "3": 93,
+    "5": 98
+  },
+  "base_qwen_history": {
+    "1": 108,
+    "3": 152,
+    "5": 169
+  }
+}

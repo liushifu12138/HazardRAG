@@ -1,0 +1,14 @@
+# 数据集和模型体积大，不入库
+hazard_dataset/
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 本地缓存与临时文件
+*.tmp
+.DS_Store
