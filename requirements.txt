@@ -1,0 +1,15 @@
+# CUDA 12.4。若本机是其他 CUDA 版本，请改用对应的 PyTorch 轮子。
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+transformers==5.13.0
+peft==0.22.0
+accelerate==1.14.0
+safetensors==0.8.0
+huggingface_hub==1.33.0
+tokenizers==0.22.2
+numpy==2.5.4
+pillow==13.0.0
+faiss-cpu==1.16.1
+tqdm==4.70.1

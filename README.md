@@ -2,11 +2,26 @@
 
 输入现场隐患照片与隐患名称，输出最匹配的法规条款。
 
+## 模型地址
+
+两个融合后的部署模型已发布到 Hugging Face，可直接下载：
+
+| 模型 | Hugging Face 地址 | 作用 |
+| --- | --- | --- |
+| `qwen3.5-2b-hazard` | https://huggingface.co/liushifu/qwen3.5-2b-hazard | 看图生成检索词，并对候选法规做重排 |
+| `qwen3-vl-embedding-2b-hazard` | https://huggingface.co/liushifu/qwen3-vl-embedding-2b-hazard | 把检索词编码成向量，用于法规检索 |
+
+```bash
+huggingface-cli download liushifu/qwen3.5-2b-hazard --local-dir models/qwen3.5-2b-hazard
+huggingface-cli download liushifu/qwen3-vl-embedding-2b-hazard --local-dir models/qwen3-vl-embedding-2b-hazard
+```
+
 ## 环境
 
 ```bash
 conda activate hazard-cu124
 cd /root/liushifu/hazard
+pip install -r requirements.txt
 ```
 
 ## 目录结构
@@ -28,12 +43,12 @@ hazard/
 
 ## 一、两个模型怎么用
 
-部署与推理只需使用 `models/` 下的两个融合后的标准 HuggingFace 目录（直接 `from_pretrained` 加载，无需 PEFT / LoRA）：
+部署与推理只需使用 `models/` 下的两个融合后的标准 HuggingFace 目录（直接 `from_pretrained` 加载，无需 PEFT / LoRA）。对应公开地址见上文「模型地址」。
 
-| 模型目录 | 基座 | 作用 |
-| --- | --- | --- |
-| `models/qwen3.5-2b-hazard` | Qwen3.5-2B | ① 看图 + 隐患名称生成 3 条检索词；② 对候选法规做 Listwise 重排 |
-| `models/qwen3-vl-embedding-2b-hazard` | Qwen3-VL-Embedding-2B | ① 编码检索词查 FAISS 法规库；② 编码隐患名称匹配 Top3 历史案例 |
+| 模型目录 | Hugging Face 地址 | 基座 | 作用 |
+| --- | --- | --- | --- |
+| `models/qwen3.5-2b-hazard` | https://huggingface.co/liushifu/qwen3.5-2b-hazard | Qwen3.5-2B | ① 看图 + 隐患名称生成 3 条检索词；② 对候选法规做 Listwise 重排 |
+| `models/qwen3-vl-embedding-2b-hazard` | https://huggingface.co/liushifu/qwen3-vl-embedding-2b-hazard | Qwen3-VL-Embedding-2B | ① 编码检索词查 FAISS 法规库；② 编码隐患名称匹配 Top3 历史案例 |
 
 ### 1. 命令行一键推理（推荐）
 
@@ -74,7 +89,7 @@ python src/eval.py --output eval_test.json
 
 ## 三、训练命令
 
-一条命令自动跑完全部 7 个阶段（检索 LoRA → 教师命中统计 → SFT → GRPO → Listwise 重排 → 融合两模型 → 80 步联合修复），最终产出 `models/qwen3.5-2b-hazard` 和 `models/qwen3-vl-embedding-2b-hazard`：
+最终产出 `models/qwen3.5-2b-hazard` 和 `models/qwen3-vl-embedding-2b-hazard`：
 
 ```bash
 python src/train.py
