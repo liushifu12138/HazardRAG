@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from core.config import IMAGE_DIRS, INDEX
+from core.config import FAISS_INDEX, IMAGE_DIRS, META
 
 
 def check(ok, message):
@@ -61,7 +61,8 @@ def image_path(name):
 
 
 def load_docs():
-    return {int(r["id"]): r["chunk_text"] for r in read_jsonl(INDEX / "regulations_meta.jsonl")}
+    check(META.is_file(), f"找不到法规切片：{META}，请先运行 python src/prepare.py")
+    return {int(r["id"]): r["chunk_text"] for r in read_jsonl(META)}
 
 
 def load_labels(path, docs):
@@ -75,7 +76,8 @@ def load_labels(path, docs):
 
 def load_index(docs):
     import faiss
-    index = faiss.read_index(str(INDEX / "regulations.faiss"))
+    check(FAISS_INDEX.is_file(), f"找不到法规向量库：{FAISS_INDEX}，请先运行 python src/prepare.py")
+    index = faiss.read_index(str(FAISS_INDEX))
     check(faiss.vector_to_array(index.id_map).tolist() == list(docs), "法规索引和 ID 列表不一致")
     faiss.omp_set_num_threads(2)
     return index

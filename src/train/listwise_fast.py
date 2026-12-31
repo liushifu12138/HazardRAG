@@ -11,14 +11,15 @@ import listwise90 as base
 from transformers.models.qwen3_5 import modeling_qwen3_5 as qwen
 
 torch=base.torch
-deps=Path(__file__).resolve().parents[2]/"third_party/fla"
 original_stack=base.stack
 original_logits=base.logits
 
 
 def kernel():
-    sys.path.insert(0,str(deps))
-    from fla.ops.gated_delta_rule import chunk_gated_delta_rule
+    try:
+        from fla.ops.gated_delta_rule import chunk_gated_delta_rule
+    except ImportError as exc:
+        raise RuntimeError("Listwise 训练需要 flash-linear-attention，请先 pip install flash-linear-attention einops") from exc
     return chunk_gated_delta_rule
 
 

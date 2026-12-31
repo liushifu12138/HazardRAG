@@ -2,6 +2,7 @@
 hazard_dataset/
 models/
 runs/
+third_party/
 *.jsonl
 *.npy
 *.xlsx

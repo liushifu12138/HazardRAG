@@ -1,6 +1,6 @@
 """输入一张隐患照片和隐患名称，跑完检索加历史案例加重排。
 
-    python src/infer.py --image hazard_dataset/test/images/3.jpg --name 泵前压力表渗漏
+    python src/infer.py --image path/to/photo.jpg --name 阀门渗漏
 
 生成和重排使用 models/qwen3.5-2b-hazard。检索使用合并后的
 models/qwen3-vl-embedding-2b-hazard。历史案例来自训练集隐患名称，取最相似的 3 条。
@@ -34,21 +34,13 @@ def photo(path, longest=None):
     return image
 
 
-def enable_fla(model):
-    sys.path.insert(0, str(c.THIRD_PARTY / "fla"))
-    from fla.ops.gated_delta_rule import chunk_gated_delta_rule
-    for module in model.modules():
-        if callable(getattr(module, "chunk_gated_delta_rule", None)):
-            module.chunk_gated_delta_rule = chunk_gated_delta_rule
-
-
 def load_merged(use_fla=False):
     processor = AutoProcessor.from_pretrained(MERGED, local_files_only=True)
     processor.image_processor.size = {"shortest_edge": 65536, "longest_edge": 1280 * 1280}
     model = Qwen3_5ForConditionalGeneration.from_pretrained(
         MERGED, dtype=torch.bfloat16, local_files_only=True, attn_implementation="sdpa").to("cuda").eval()
     if use_fla:
-        enable_fla(model)
+        c.enable_fla(model)
     return processor, model
 
 
@@ -70,12 +62,14 @@ def generate_queries(processor, model, image, hazard_name):
 
 
 def train_cases():
+    if not c.TRAIN_LABELS.is_file():
+        return []
     docs = c.load_docs()
     rows = []
     for record in c.read_jsonl(c.TRAIN_LABELS):
         clause_id = int(record["clause_id"])
         rows.append(dict(image_name=record["image_name"], hazard_name=record["hazard_name"].strip(),
-                         clause_id=clause_id, clause_text=docs[clause_id], group_id=record["group_id"]))
+                         clause_id=clause_id, clause_text=docs[clause_id], group_id=record.get("group_id")))
     return rows
 
 
@@ -144,8 +138,6 @@ def similar_cases(cases, vectors, positions, query, image_name):
         chosen.append(dict(case, score=float(scores[index])))
         if len(chosen) == 3:
             break
-    if len(chosen) != 3:
-        raise RuntimeError("相似历史案例不足 3 条")
     return chosen
 
 
@@ -206,8 +198,20 @@ def run(image_path, hazard_name, top):
 
     print("检索法规并匹配历史案例", flush=True)
     cases = train_cases()
-    found, vectors, positions, query = encode_bank(queries, cases, hazard_name)
-    history = similar_cases(cases, vectors, positions, query, image_path.name)
+    if cases:
+        found, vectors, positions, query = encode_bank(queries, cases, hazard_name)
+        history = similar_cases(cases, vectors, positions, query, image_path.name)
+    else:
+        encoder = c.Encoder(model_path=EMBEDDER)
+        index = c.load_index(c.load_docs())
+        try:
+            _, ids = index.search(np.ascontiguousarray(encoder.encode(queries), dtype=np.float32), 10)
+            found = {query: [int(x) for x in row] for query, row in zip(queries, ids.tolist(), strict=True)}
+        finally:
+            del encoder
+            c.release()
+        history = []
+        print("未找到训练集标注，跳过历史案例匹配", flush=True)
     pool, lists = candidates(image_path.name, queries, found, history)
 
     print("加载重排", flush=True)

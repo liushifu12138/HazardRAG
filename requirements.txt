@@ -12,4 +12,7 @@ tokenizers==0.22.2
 numpy==2.5.4
 pillow==13.0.0
 faiss-cpu==1.16.1
+pypdf>=5.0.0
 tqdm==4.70.1
+# 可选加速。未安装时推理和评估仍可运行，只是重排更慢。
+# pip install flash-linear-attention einops

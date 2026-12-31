@@ -1,20 +1,20 @@
 """项目路径与提示词配置。"""
 import os
-import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1]
 ROOT = SRC.parent
-THIRD_PARTY = ROOT / "third_party"
-sys.path.insert(0, str(THIRD_PARTY / "faiss"))
 os.environ.update(HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="1")
 
 DATASET = ROOT / "hazard_dataset"
+DOCS = DATASET / "docs"
 TRAIN_LABELS = DATASET / "train/annotations.jsonl"
 TEST_LABELS = DATASET / "test/annotations.jsonl"
 VAL_LABELS = DATASET / "validation/annotations.jsonl"
 IMAGE_DIRS = [DATASET / split / "images" for split in ("train", "test", "validation")]
 INDEX = DATASET / "regulations"
+META = INDEX / "regulations_meta.jsonl"
+FAISS_INDEX = INDEX / "regulations.faiss"
 RUNS = ROOT / "runs"
 MODELS = ROOT / "models"
 

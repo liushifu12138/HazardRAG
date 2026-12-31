@@ -26,23 +26,13 @@ import infer
 SPLITS = {"test": c.TEST_LABELS, "validation": c.VAL_LABELS}
 
 
-def enable_fla(model):
-    sys.path.insert(0, str(c.THIRD_PARTY / "fla"))
-    from fla.ops.gated_delta_rule import chunk_gated_delta_rule
-    layers = [m for m in model.modules() if callable(getattr(m, "chunk_gated_delta_rule", None))]
-    for layer in layers:
-        layer.chunk_gated_delta_rule = chunk_gated_delta_rule
-    return len(layers)
-
-
 def load_vlm(use_fla=False):
     processor = AutoProcessor.from_pretrained(c.HAZARD_MODEL, local_files_only=True)
     processor.image_processor.size = {"shortest_edge": 65536, "longest_edge": 1280 * 1280}
     model = Qwen3_5ForConditionalGeneration.from_pretrained(
         c.HAZARD_MODEL, dtype=torch.bfloat16, local_files_only=True, attn_implementation="sdpa").to("cuda").eval()
     if use_fla:
-        n = enable_fla(model)
-        print(f"已启用 FLA 线性注意力（{n} 层）", flush=True)
+        c.enable_fla(model)
     return processor, model
 
 
@@ -53,7 +43,7 @@ def generate_all(rows):
     started = time.monotonic()
     try:
         for i, row in enumerate(rows, 1):
-            image = infer.photo(c.ROOT / "hazard_dataset" / row["split"] / row["image"])
+            image = infer.photo(c.DATASET / row["split"] / row["image"])
             messages = [{"role": "user", "content": [
                 {"type": "image", "image": image},
                 {"type": "text", "text": c.student_text(row["hazard_name"])}]}]
@@ -125,7 +115,7 @@ def rerank_all(rows, pools, docs):
     started = time.monotonic()
     try:
         for i, (row, (_, history, pool)) in enumerate(zip(rows, pools, strict=True), 1):
-            image_path = c.ROOT / "hazard_dataset" / row["split"] / row["image"]
+            image_path = c.DATASET / row["split"] / row["image"]
             scores = infer.rerank(processor, model, image_path, row["hazard_name"], pool, history, docs)
             order = scores.argsort(descending=True).tolist()
             ranked_ids.append([pool[idx] for idx in order])

@@ -96,6 +96,21 @@ def student_text(hazard_name):
     return f"隐患描述：{name}\n{STUDENT_PROMPT}" if name else STUDENT_PROMPT
 
 
+def enable_fla(model):
+    """若已安装 flash-linear-attention，则替换线性注意力内核。未安装时保持默认实现。"""
+    try:
+        from fla.ops.gated_delta_rule import chunk_gated_delta_rule
+    except ImportError:
+        print("未安装 flash-linear-attention，使用默认注意力实现", flush=True)
+        return 0
+    layers = [module for module in model.modules() if callable(getattr(module, "chunk_gated_delta_rule", None))]
+    for layer in layers:
+        layer.chunk_gated_delta_rule = chunk_gated_delta_rule
+    if layers:
+        print(f"已启用 FLA 线性注意力（{len(layers)} 层）", flush=True)
+    return len(layers)
+
+
 # ---------- 检索模型 ----------
 
 class Encoder:
