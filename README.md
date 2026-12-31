@@ -6,7 +6,6 @@
 
 ```bash
 conda activate hazard-cu124
-cd /root/liushifu/hazard
 pip install -r requirements.txt
 ```
 
@@ -41,7 +40,7 @@ huggingface-cli download liushifu/qwen3.5-2b-hazard --local-dir models/qwen3.5-2
 huggingface-cli download liushifu/qwen3-vl-embedding-2b-hazard --local-dir models/qwen3-vl-embedding-2b-hazard
 ```
 
-### 1. 命令行一键推理（推荐）
+### 1. 命令行一键推理
 
 输入图片路径和隐患名称，自动跑完「生成 3 条检索词 → 向量检索 Top10 → 匹配 3 条历史案例 → 重排输出 Top5」：
 
