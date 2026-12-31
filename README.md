@@ -100,12 +100,7 @@ python src/prepare.py
 2. 入库：用 `models/qwen3-vl-embedding-2b-hazard` 编码每条切片，写出  
    `hazard_dataset/regulations/regulations.faiss`
 
-也可以分开执行：
 
-```bash
-python src/chunk_docs.py
-python src/build_index.py
-```
 
 切片文件每行类似：
 
